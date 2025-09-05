@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Resume Ranker</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f4f6f8; margin:0; padding:40px; }
+        h2, h3 { color:#2c3e50; }
+        textarea { width:100%; max-width:800px; height:150px; padding:10px; border:1px solid #ccc; border-radius:6px; resize:vertical; font-size:14px; }
+        input[type="file"] { margin:10px 0; }
+        input[type="submit"], a.btn, button { padding:10px 20px; background:#3498db; border:none; color:#fff; border-radius:6px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-block; }
+        input[type="submit"]:hover, a.btn:hover, button:hover { background:#2980b9; }
+        .btn-danger { background:#e74c3c; }
+        .btn-danger:hover { background:#c0392b; }
+        table { border-collapse:collapse; width:100%; max-width:900px; margin-top:20px; background:#fff; box-shadow:0 0 5px rgba(0,0,0,0.1); }
+        th, td { padding:12px 15px; border:1px solid #ddd; text-align:left; }
+        th { background:#2980b9; color:#fff; }
+        tr:nth-child(even) { background:#f2f2f2; }
+        .container { max-width:960px; margin:auto; }
+        .section { margin-bottom:40px; }
+        .success-message { color:green; font-weight:bold; margin-top:20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Paste Job Description</h2>
+    <form action="{{ url_for('rank') }}" method="post" enctype="multipart/form-data">
+        <div class="section">
+            <textarea name="job_description" placeholder="Paste job description here...">{{ job_desc if job_desc else '' }}</textarea>
+        </div>
+
+        <div class="section">
+            <h3>Upload Resumes</h3>
+            <input type="file" name="resumes" multiple accept=".pdf,.txt" />
+            <div class="actions">
+                <input type="submit" value="Upload and Rank Resumes">
+                {% if session_id %}
+                    <a class="btn btn-danger" href="{{ url_for('clear_session', session_id=session_id) }}">Clear This Session</a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+
+    {% if success %}
+        <div class="success-message">Resumes ranked successfully!</div>
+    {% endif %}
+
+    {% if job_desc %}
+        <div class="section">
+            <h3>Submitted Job Description</h3>
+            <p style="background:#fff; padding:15px; border-radius:5px; border:1px solid #ccc;">{{ job_desc }}</p>
+        </div>
+    {% endif %}
+
+    {% if ranked_resumes %}
+        <div class="section">
+            <h3>Top Matching Resumes</h3>
+
+            {% if session_id %}
+                <a class="btn" href="{{ url_for('download_zip', session_id=session_id) }}" style="margin:10px 0;">Download All as ZIP</a>
+            {% endif %}
+
+            <table>
+                <tr>
+                    <th>Rank</th>
+                    <th>Resume Name</th>
+                    <th>Similarity</th>
+                    <th>Predicted Category</th>
+                </tr>
+                {% for item in ranked_resumes %}
+                {# item = (display_name, similarity, label, file_key) #}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            {% if session_id %}
+                                <a href="{{ url_for('serve_resume', session_id=session_id, file_key=item[3]) }}" target="_blank">
+                                    {{ item[0] }}
+                                </a>
+                            {% else %}
+                                {{ item[0] }}
+                            {% endif %}
+                        </td>
+                        <td>{{ '%.4f'|format(item[1]) }}</td>
+                        <td>{{ item[2] }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+        </div>
+    {% endif %}
+</div>
+</body>
+</html>
